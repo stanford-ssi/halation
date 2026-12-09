@@ -5,23 +5,27 @@ import board
 import busio
 import json
 import rclpy
+import Jetson.GPIO as GPIO
 
 VOLTAGE_MAX = 4095  # DAC max value for speed
 
 I2C_ADDRESS = 0x4c
-
-# Motor channel configuration
-# Left side: motors 1 & 3 (channels 0,1 and 4,5)
-# Right side: motors 2 & 4 (channels 2,3 and 6,7)
-MOTORS = {
-    "left_front": {"speed_channel": 0, "direction_channel": 1, "inverted": False},
-    "right_front": {"speed_channel": 2, "direction_channel": 3, "inverted": True},
-    "left_back": {"speed_channel": 4, "direction_channel": 5, "inverted": False},
-    "right_back": {"speed_channel": 6, "direction_channel": 7, "inverted": True},
-}
-
 i2c = busio.I2C(board.SCL, board.SDA)
 
+# Motor channel configuration
+# Left side: motors 1 & 3
+# Right side: motors 2 & 4
+# tegra soc is stupid
+MOTORS = {
+    "left_front": {"speed_channel": 0, "direction_pin": "GP66", "inverted": False},
+    "right_front": {"speed_channel": 1, "direction_pin": "GP51_SPI1_CS1_N", "inverted": True},
+    "left_back": {"speed_channel": 2, "direction_pin": "GP50_SPI1_CS0_N", "inverted": False},
+    "right_back": {"speed_channel": 3, "direction_pin": "GP37_SPI3_MISO", "inverted": True},
+}
+
+print(GPIO.getmode(), GPIO.TEGRA_SOC)
+for motor in MOTORS.values():
+    GPIO.setup(motor["direction_pin"], GPIO.OUT)
 
 class MotorControl(Node):
     def __init__(self):
@@ -52,22 +56,22 @@ class MotorControl(Node):
         """
         motor = MOTORS[motor_name]
         
-        # Apply inversion if needed
-        actual_speed = speed if not motor["inverted"] else -speed
-        
         # Determine direction
-        forward = actual_speed >= 0
+        # forward = actual_speed >= 0
+        # clamp to here
+        # speed = -speed if motor["inverted"] else speed
+        speed = max(0, speed) 
         
         # Set speed via DAC (absolute value)
-        dac_value = int(abs(actual_speed) * VOLTAGE_MAX)
+        dac_value = int(abs(speed) * VOLTAGE_MAX)
         dac_value = min(dac_value, VOLTAGE_MAX)  # Clamp to max
         self.dac.channels[motor["speed_channel"]].raw_value = dac_value
         
-        # Set direction via DAC channel (VOLTAGE_MAX = forward, 0 = backward)
-        direction_value = VOLTAGE_MAX if forward else 0
-        self.dac.channels[motor["direction_channel"]].raw_value = direction_value
+        # Set direction via DAC channel (GPIO.HIGH = forward, GPIO.LOW = backward) (TODO: confirm)
+        # direction_value = GPIO.HIGH if forward else GPIO.LOW
+        # GPIO.output(motor["direction_pin"], direction_value)
         
-        self.get_logger().debug(f"{motor_name}: speed={dac_value}, forward={forward}")
+        # self.get_logger().debug(f"{motor_name}: speed={dac_value}, forward={forward}")
 
     def stop_all(self):
         """Stop all motors immediately."""
