@@ -7,7 +7,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-SUBSYSTEMS = ['api', 'control', 'memory', 'lidar']
+SUBSYSTEMS = ['api', 'control', 'memory', 'lidar', 'viz']
 
 
 def generate_launch_description():

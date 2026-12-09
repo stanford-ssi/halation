@@ -1,9 +1,9 @@
 #!/bin/bash
-# Usage: ./launch.sh [api] [control] [memory] [lidar]   (no arguments starts everything)
+# Usage: ./launch.sh [api] [control] [memory] [lidar] [viz]   (no arguments starts everything)
 set -e
 set -o pipefail
 
-SUBSYSTEMS=(api control memory lidar)
+SUBSYSTEMS=(api control memory lidar viz)
 
 source /opt/ros/humble/setup.bash
 [[ -f /workspace/install/setup.bash ]] && source /workspace/install/setup.bash
