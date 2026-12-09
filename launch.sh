@@ -1,18 +1,22 @@
 #!/bin/bash
+# Usage: ./launch.sh [api] [control] [memory] [lidar]   (no arguments starts everything)
 set -e
 set -o pipefail
+
+SUBSYSTEMS=(api control memory lidar)
 
 source /opt/ros/humble/setup.bash
 [[ -f /workspace/install/setup.bash ]] && source /workspace/install/setup.bash
 [[ -f ./install/setup.bash ]] && source ./install/setup.bash
 
-ros2 run rosapi rosapi_node &
-ROSAPI_PID=$!
+for arg in "$@"; do
+    [[ " ${SUBSYSTEMS[*]} " == *" $arg "* ]] || { echo "Unknown subsystem '$arg'. Choose from: ${SUBSYSTEMS[*]}"; exit 1; }
+done
 
-cleanup() {
-    echo "Shutting down rosapi..."
-    kill $ROSAPI_PID 2>/dev/null || true
-}
-trap cleanup EXIT
+flags=()
+for s in "${SUBSYSTEMS[@]}"; do
+    if [[ $# -eq 0 || " $* " == *" $s "* ]]; then flags+=("$s:=true"); else flags+=("$s:=false"); fi
+done
 
-exec ros2 launch rover_bringup rover_system.launch.py
+echo "Launching: ${flags[*]}"
+exec ros2 launch rover_bringup rover_system.launch.py "${flags[@]}"

@@ -8,6 +8,11 @@
   <license>MIT</license>
 
   <depend>rclpy</depend>
+  <exec_depend>rosapi</exec_depend>
+  <exec_depend>rosbridge_server</exec_depend>
+  <exec_depend>rover_station_sync</exec_depend>
+  <exec_depend>rover_control</exec_depend>
+  <exec_depend>rslidar_sdk</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
